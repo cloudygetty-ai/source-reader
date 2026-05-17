@@ -1,0 +1,17 @@
+{
+  "name": "@source-reader/embeddings",
+  "version": "1.0.0",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch"
+  },
+  "dependencies": {
+    "@pinecone-database/pinecone": "^2.0.1",
+    "openai": "^4.26.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.3"
+  }
+}

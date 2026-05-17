@@ -27,8 +27,53 @@ model File {
   language     String
   content      String                     @db.Text
   astJson      Json?
-  embedding    Unsupported("vector(1536)")?
   repository   Repository                 @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  symbols      Symbol[]
 
   @@index([repositoryId, path])
+}
+
+model Symbol {
+  id              String            @id @default(cuid())
+  fileId          String
+  name            String
+  type            String
+  startLine       Int
+  endLine         Int
+  signature       String?
+  file            File              @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  referencesFrom  SymbolReference[] @relation("ReferencesFrom")
+  referencesTo    SymbolReference[] @relation("ReferencesTo")
+
+  @@index([fileId])
+  @@index([name])
+  @@index([type])
+}
+
+model SymbolReference {
+  id             String   @id @default(cuid())
+  fromSymbolId   String
+  toSymbolId     String
+  referenceType  String
+  line           Int
+  column         Int
+  fromSymbol     Symbol   @relation("ReferencesFrom", fields: [fromSymbolId], references: [id], onDelete: Cascade)
+  toSymbol       Symbol   @relation("ReferencesTo", fields: [toSymbolId], references: [id], onDelete: Cascade)
+
+  @@index([fromSymbolId])
+  @@index([toSymbolId])
+  @@index([referenceType])
+}
+
+model GraphNode {
+  id           String   @id @default(cuid())
+  repositoryId String
+  filePath     String
+  checksum     String
+  dependencies String[]
+  dependents   String[]
+  updatedAt    DateTime @default(now())
+
+  @@unique([repositoryId, filePath])
+  @@index([repositoryId])
 }

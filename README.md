@@ -1,135 +1,139 @@
-# Source Code Reader
+# Source Reader
 
-Parse, analyze, and search source code repositories with semantic understanding.
+Code intelligence platform with multi-language parsing, semantic search, and symbol cross-referencing.
 
 ## Architecture
 
-- **Backend:** Express + Prisma + PostgreSQL (pgvector) + BullMQ + Redis
-- **Mobile:** React Native (Expo) + TypeScript
-- **Analysis:** Babel AST parsing + OpenAI embeddings
-- **Workers:** Async job processing for ingestion + embedding generation
+```
+source-reader/
+├── apps/
+│   ├── mobile/          # React Native + Expo
+│   └── backend/         # Express API
+├── packages/
+│   ├── shared/          # TypeScript types
+│   ├── parser/          # tree-sitter parsers
+│   ├── graph/           # Symbol graph builder
+│   ├── embeddings/      # Pinecone + OpenAI
+│   ├── ui/              # Shared UI components
+│   └── sdk/             # TypeScript API client
+├── workers/
+│   ├── ingest/          # Repository cloning + parsing
+│   └── embeddings/      # Vector generation
+├── infrastructure/
+│   ├── docker/          # Dockerfiles + compose
+│   ├── terraform/       # AWS infrastructure
+│   └── k8s/            # Kubernetes manifests
+└── turbo.json          # Turborepo config
+```
 
 ## Features
 
-- **Repository Cloning** — GitHub integration
-- **AST Parsing** — TypeScript/JavaScript structure extraction
-- **Dependency Graph** — Visualize module relationships + detect cycles
-- **Semantic Search** — Natural language code queries via embeddings
-- **Syntax Highlighting** — Code viewer with highlight.js
+### Multi-Language Parsing
+- TypeScript, JavaScript, Python, Go, Rust via tree-sitter
+- Extract functions, classes, methods, imports, exports
+- Build AST for each file
+
+### Symbol Graph Layer
+- **Definitions** — Find where symbols are defined
+- **References** — Find all usages of a symbol
+- **Call Graph** — Function A → calls → Function B
+- **Inheritance** — Class extends/implements relationships
+- **Callers** — Who calls this function?
+
+### Semantic Search
+- OpenAI embeddings (text-embedding-3-small)
+- Pinecone vector database
+- Search by natural language query
+
+### Dependency Analysis
+- File-level dependency graph
+- Detect circular dependencies
+- Incremental graph updates (checksum-based)
+
+### Server-Side Graph Rendering
+- Graphology layouts (force-atlas2, circular)
+- JSON output for mobile consumption
+- No heavy graph libraries on mobile
 
 ## Setup
 
 ### Prerequisites
-
-- Node.js 18+
-- PostgreSQL 14+ with pgvector extension
-- Redis 6+
+- Node.js 20+
+- PostgreSQL 16+ with pgvector
+- Redis
+- Pinecone account
 - OpenAI API key
 
-### Backend
+### Install Dependencies
+```bash
+npm install
+```
 
+### Database Setup
 ```bash
 cd apps/backend
-npm install
+npx prisma migrate dev
+```
 
-# Setup database
-createdb source_reader
-psql source_reader -c "CREATE EXTENSION vector;"
+### Environment Variables
+```bash
+cp apps/backend/.env.example apps/backend/.env
+# Fill in: DATABASE_URL, REDIS_HOST, REDIS_PORT, OPENAI_API_KEY, PINECONE_API_KEY
+```
 
-# Configure environment
-cp .env.example .env
-# Edit .env with DATABASE_URL and OPENAI_API_KEY
-
-# Run migrations
-npm run migrate
-
-# Start server
+### Development
+```bash
+# All services
 npm run dev
 
-# In separate terminal: Start workers
+# Specific services
+npm run backend
+npm run mobile
 npm run workers
 ```
 
-### Mobile
-
+### Docker
 ```bash
-cd apps/mobile
-npm install
-
-# Configure API URL
-export EXPO_PUBLIC_API_URL=http://localhost:3000/api
-
-# Start Expo
-npm start
+cd infrastructure/docker
+docker-compose up
 ```
 
-## Usage
+## API Endpoints
 
-### Clone Repository
+### Repositories
+- `POST /api/repository/clone` — Clone repository
+- `GET /api/repository/:id` — Get status
+- `GET /api/repository/:id/analyze` — Dependency metrics
 
-```bash
-POST /api/repository/clone
-{
-  "url": "https://github.com/username/repo",
-  "userId": "demo-user"
-}
-```
+### Files
+- `GET /api/files/:id` — File content + AST
+- `GET /api/files/repo/:repoId` — List all files
 
-### Search Code
+### Search
+- `POST /api/search` — Semantic search (Pinecone)
+- `POST /api/search/text` — Text search (PostgreSQL)
 
-```bash
-POST /api/search
-{
-  "query": "authentication middleware",
-  "repositoryId": "clx...",
-  "limit": 10
-}
-```
+### Symbols
+- `GET /api/symbols/file/:fileId` — Symbols in file
+- `GET /api/symbols/:symbolId/references` — All references
+- `GET /api/symbols/:symbolId/call-graph` — Call edges
+- `GET /api/symbols/:symbolId/inheritance` — Inheritance chain
+- `GET /api/symbols/repo/:repositoryId/find?name=X` — Find by name
 
-### Analyze Dependencies
-
-```bash
-GET /api/repository/:id/analyze
-```
-
-## Database Schema
-
-```prisma
-model Repository {
-  id        String   @id
-  name      String
-  url       String?
-  userId    String
-  files     File[]
-}
-
-model File {
-  id           String
-  repositoryId String
-  path         String
-  language     String
-  content      String
-  astJson      Json?
-  embedding    vector(1536)?
-}
-```
-
-## Telemetry
-
-- **Health:** `/health` endpoint, parser uptime
-- **Pressure:** Parse latency, embedding queue depth
-- **Efficiency:** Memory per file, DB connection pool
+### Graph
+- `GET /api/graph/:repositoryId?algorithm=force|circular` — Layout
+- `GET /api/graph/:repositoryId/critical-path?targetFile=X` — Dependency path
 
 ## Stack
 
-- Express + Helmet + Cors
-- Prisma + PostgreSQL + pgvector
-- @babel/parser + @babel/traverse
-- OpenAI embeddings (text-embedding-3-small)
-- React Native + Expo Router
-- Zustand + Axios
-- WebView + highlight.js
+**Backend:** Express, Prisma, PostgreSQL (pgvector), BullMQ, Redis, tree-sitter, Graphology, Pinecone  
+**Mobile:** React Native, Expo Router, TypeScript, Zustand  
+**Workers:** Node.js background jobs  
+**Infrastructure:** Docker, Kubernetes (planned), Terraform (planned)
 
-## License
+## Docs
 
-MIT
+- [Architecture](./ARCHITECTURE.md)
+- [Symbol Graph](./SYMBOL_GRAPH.md)
+- [Project Context](./PROJECT.md)
+- [TODO](./TODO.md)

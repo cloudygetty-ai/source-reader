@@ -1,8 +1,9 @@
 import { Worker, Job } from 'bullmq';
 import { connection, IngestJobData, enqueueEmbedding } from '../core/queue';
 import { cloneRepository, scanDirectory, cleanup } from '../modules/github';
-import { parseFile, detectLanguage } from '../core/parser';
-import { createFile } from '../core/storage';
+import { parseUniversal, detectLanguageFromExtension } from '../core/parser/treesitter';
+import { createFile, prisma } from '../core/storage';
+import { updateGraphIncremental } from '../core/analyzer/incremental';
 import * as fs from 'fs/promises';
 
 const worker = new Worker<IngestJobData>(
@@ -25,6 +26,7 @@ const worker = new Worker<IngestJobData>(
     // Process files
     const totalFiles = filePaths.length;
     const processedFiles: string[] = [];
+    const changedFiles: Array<{ path: string; content: string; imports: string[] }> = [];
 
     for (let i = 0; i < filePaths.length; i++) {
       const filePath = filePaths[i];
@@ -32,22 +34,13 @@ const worker = new Worker<IngestJobData>(
 
       try {
         const content = await fs.readFile(filePath, 'utf-8');
-        const language = detectLanguage(filePath);
+        const language = detectLanguageFromExtension(filePath);
         const relativePath = filePath.replace(repoPath, '');
 
-        let astJson = null;
-        let metadata = { imports: [], exports: [], functions: [] };
-
-        // Parse if JS/TS
-        if (['typescript', 'javascript'].includes(language)) {
-          const parsed = await parseFile(filePath, content);
-          astJson = parsed.ast;
-          metadata = {
-            imports: parsed.imports,
-            exports: parsed.exports,
-            functions: parsed.functions,
-          };
-        }
+        // Parse with tree-sitter
+        const parsed = parseUniversal(content, language);
+        const symbols = parsed?.symbols || [];
+        const imports = parsed?.imports || [];
 
         // Store file
         const file = await createFile({
@@ -55,7 +48,28 @@ const worker = new Worker<IngestJobData>(
           path: relativePath,
           language,
           content,
-          astJson,
+          astJson: parsed,
+        });
+
+        // Store symbols
+        if (symbols.length > 0) {
+          await prisma.symbol.createMany({
+            data: symbols.map(s => ({
+              fileId: file.id,
+              name: s.name,
+              type: s.type,
+              startLine: s.startLine,
+              endLine: s.endLine,
+              signature: s.signature,
+            })),
+          });
+        }
+
+        // Track for graph update
+        changedFiles.push({
+          path: relativePath,
+          content,
+          imports,
         });
 
         // Enqueue embedding generation
@@ -65,7 +79,9 @@ const worker = new Worker<IngestJobData>(
           metadata: {
             path: relativePath,
             language,
-            ...metadata,
+            imports,
+            exports: parsed?.exports || [],
+            functions: symbols.filter(s => s.type === 'function').map(s => s.name),
           },
         });
 
@@ -75,6 +91,10 @@ const worker = new Worker<IngestJobData>(
         console.error(`[Ingest] Failed to process ${filePath}:`, err);
       }
     }
+
+    // Update dependency graph incrementally
+    await job.updateProgress(85);
+    await updateGraphIncremental(repositoryId, changedFiles);
 
     // Cleanup
     await cleanup(repoPath);

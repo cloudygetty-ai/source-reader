@@ -4,16 +4,22 @@
   "private": true,
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "workers/*"
   ],
   "scripts": {
-    "backend": "npm run dev --workspace=apps/backend",
-    "mobile": "npm run start --workspace=apps/mobile",
-    "db:migrate": "npm run migrate --workspace=apps/backend",
-    "db:studio": "npm run studio --workspace=apps/backend"
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "clean": "turbo run clean",
+    "backend": "turbo run dev --filter=@source-reader/backend",
+    "mobile": "turbo run dev --filter=@source-reader/mobile",
+    "workers": "turbo run dev --filter=@source-reader/workers-ingest --filter=@source-reader/workers-embeddings"
   },
   "devDependencies": {
     "@types/node": "^20.11.0",
-    "typescript": "^5.3.3"
+    "typescript": "^5.3.3",
+    "turbo": "^1.12.0"
   }
 }

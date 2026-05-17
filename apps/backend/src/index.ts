@@ -4,6 +4,8 @@ import helmet from 'helmet';
 import { repositoryRoutes } from './modules/repository/index.js';
 import { filesRoutes } from './modules/files/index.js';
 import { searchRoutes } from './modules/search/index.js';
+import { symbolsRoutes } from './modules/symbols/index.js';
+import { graphRoutes } from './modules/graph/index.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -25,6 +27,8 @@ app.get('/health', (req, res) => {
 app.use('/api/repository', repositoryRoutes);
 app.use('/api/files', filesRoutes);
 app.use('/api/search', searchRoutes);
+app.use('/api/symbols', symbolsRoutes);
+app.use('/api/graph', graphRoutes);
 
 // Error handler
 app.use((err: any, req: any, res: any, next: any) => {
