@@ -1,0 +1,19 @@
+{
+  "name": "source-reader",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "backend": "npm run dev --workspace=apps/backend",
+    "mobile": "npm run start --workspace=apps/mobile",
+    "db:migrate": "npm run migrate --workspace=apps/backend",
+    "db:studio": "npm run studio --workspace=apps/backend"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "typescript": "^5.3.3"
+  }
+}

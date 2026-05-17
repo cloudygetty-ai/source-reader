@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+.env.local
+.expo/
+*.log
+.DS_Store
+.vscode/
+coverage/
+.turbo/
+prisma/migrations/**/migration.sql
+!prisma/migrations/.gitkeep
