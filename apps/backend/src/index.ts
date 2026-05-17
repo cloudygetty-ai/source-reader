@@ -1,9 +1,9 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import repositoryRoutes from './routes/repository.js';
-import filesRoutes from './routes/files.js';
-import searchRoutes from './routes/search.js';
+import { repositoryRoutes } from './modules/repository/index.js';
+import { filesRoutes } from './modules/files/index.js';
+import { searchRoutes } from './modules/search/index.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;

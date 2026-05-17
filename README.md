@@ -4,9 +4,10 @@ Parse, analyze, and search source code repositories with semantic understanding.
 
 ## Architecture
 
-- **Backend:** Express + Prisma + PostgreSQL (pgvector)
+- **Backend:** Express + Prisma + PostgreSQL (pgvector) + BullMQ + Redis
 - **Mobile:** React Native (Expo) + TypeScript
 - **Analysis:** Babel AST parsing + OpenAI embeddings
+- **Workers:** Async job processing for ingestion + embedding generation
 
 ## Features
 
@@ -22,6 +23,7 @@ Parse, analyze, and search source code repositories with semantic understanding.
 
 - Node.js 18+
 - PostgreSQL 14+ with pgvector extension
+- Redis 6+
 - OpenAI API key
 
 ### Backend
@@ -43,6 +45,9 @@ npm run migrate
 
 # Start server
 npm run dev
+
+# In separate terminal: Start workers
+npm run workers
 ```
 
 ### Mobile
